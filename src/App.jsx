@@ -15,7 +15,6 @@ import ProductMockupStage from './components/ProductMockupStage';
 import CatalogSection from './components/CatalogSection';
 import ShippingAndOrderSummary from './components/ShippingAndOrderSummary';
 import CheckoutModal from './components/CheckoutModal';
-import AiConfigModal from './components/AiConfigModal';
 import {
   BRAND_LINKS,
   CATALOG_PRODUCTS,
@@ -24,12 +23,7 @@ import {
   PRESET_SCENARIOS,
 } from './data/catalog';
 import { calculateShippingOptions, formatCep, getStateFromCep } from './utils/shipping';
-import {
-  createPetProductArtwork,
-  loadAiConfig,
-  resolveActiveProvider,
-  saveAiConfig,
-} from './services/aiService';
+import { createPetProductArtwork, DEFAULT_AI_CONFIG } from './services/aiService';
 
 const KNOWN_CEP_ADDRESSES = {
   '01310100': {
@@ -57,10 +51,6 @@ const KNOWN_CEP_ADDRESSES = {
 export default function App() {
   // Estado de Créditos de IA (inicia com 2 créditos locais)
   const [credits, setCredits] = useState(INITIAL_AI_CREDITS);
-
-  // Configuração de API de IA (OpenAI/Codex, Gemini ou Simulador Local)
-  const [aiConfig, setAiConfig] = useState(() => loadAiConfig());
-  const [isAiConfigOpen, setIsAiConfigOpen] = useState(false);
   const [aiError, setAiError] = useState('');
 
   // Dados da Personalização Afetiva
@@ -95,15 +85,6 @@ export default function App() {
 
   // Modal Checkout
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-
-  const activeProvider = useMemo(() => resolveActiveProvider(aiConfig), [aiConfig]);
-
-  const activeAiEngineLabel = useMemo(() => {
-    if (activeProvider === 'openai') return 'IA: OpenAI / Codex Ativa';
-    if (activeProvider === 'gemini') return 'IA: Google Gemini Ativo';
-    if (activeProvider === 'proxy') return 'IA: Proxy Seguro Ativo';
-    return 'IA: Modo Simulador (Configurar API)';
-  }, [activeProvider]);
 
   const selectedProduct = useMemo(
     () => CATALOG_PRODUCTS.find((p) => p.id === selectedProductId) || CATALOG_PRODUCTS[0],
@@ -257,12 +238,6 @@ export default function App() {
     }
   };
 
-  const handleSaveAiConfig = (nextCfg) => {
-    const saved = saveAiConfig(nextCfg);
-    setAiConfig(saved);
-    setAiError('');
-  };
-
   // Geração ou Modificação de Prévia com consumo de 1 crédito apenas em caso de sucesso
   const handleGenerateOrModify = async () => {
     if (credits <= 0 || isGenerating || !petImageSrc) return;
@@ -278,7 +253,7 @@ export default function App() {
         : 'Cenário Autoral Personalizado';
 
       const { previewUrl } = await createPetProductArtwork({
-        config: aiConfig,
+        config: DEFAULT_AI_CONFIG,
         petImageSrc,
         scenarioId: selectedScenarioId,
         scenarioTitle,
@@ -325,8 +300,6 @@ export default function App() {
         cartSubtotal={subtotal}
         onOpenCheckout={() => setIsCheckoutOpen(true)}
         onScrollToSection={handleScrollToSection}
-        onOpenAiConfig={() => setIsAiConfigOpen(true)}
-        hasRealAiConnected={activeProvider !== 'local'}
       />
 
       {/* HERO EMOCIONAL & PSICOLOGIA DE VENDAS AFETIVA */}
@@ -432,7 +405,6 @@ export default function App() {
                 onGenerateOrModify={handleGenerateOrModify}
                 onScrollToCheckoutSection={() => handleScrollToSection('frete-resumo')}
                 aiError={aiError}
-                onOpenAiConfig={() => setIsAiConfigOpen(true)}
               />
             </div>
 
@@ -451,8 +423,6 @@ export default function App() {
                   previewHistory[activeHistoryIndex]?.scenarioTitle ||
                   (activeScenarioObj ? activeScenarioObj.title : 'Cenário Personalizado')
                 }
-                activeAiEngineLabel={activeAiEngineLabel}
-                onOpenAiConfig={() => setIsAiConfigOpen(true)}
               />
             </div>
           </div>
@@ -542,13 +512,6 @@ export default function App() {
         }
         selectedShippingOption={selectedShippingOption}
         orderTotal={orderTotal}
-      />
-
-      <AiConfigModal
-        isOpen={isAiConfigOpen}
-        onClose={() => setIsAiConfigOpen(false)}
-        aiConfig={aiConfig}
-        onSaveConfig={handleSaveAiConfig}
       />
     </div>
   );

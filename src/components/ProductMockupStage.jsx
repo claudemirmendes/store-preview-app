@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, ShieldCheck, Sparkles, Maximize2, Layers, Cpu } from 'lucide-react';
+import { Eye, ShieldCheck, Sparkles, Maximize2, Layers } from 'lucide-react';
 import { CATALOG_PRODUCTS, formatBRL } from '../data/catalog';
 import RealisticProductComposite from './RealisticProductComposite';
 
@@ -14,8 +14,6 @@ export default function ProductMockupStage({
   generationStepText,
   petName,
   scenarioTitle,
-  activeAiEngineLabel,
-  onOpenAiConfig,
 }) {
   const customizableProducts = CATALOG_PRODUCTS.filter((p) => !p.comingSoon);
   const mockupType = selectedProduct?.mockupType || 'canga';
@@ -25,20 +23,10 @@ export default function ProductMockupStage({
       {/* Cabeçalho do Palco de Mockup */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F8] px-3 py-1 text-[11px] font-semibold text-[#4A6984]">
-              <Eye className="h-3.5 w-3.5" />
-              Mockup Fotográfico Realista
-            </span>
-            <button
-              type="button"
-              onClick={onOpenAiConfig}
-              className="inline-flex items-center gap-1 rounded-full border border-[#DCE4EC] bg-[#FAFBFD] px-2.5 py-1 text-[10px] font-semibold text-[#555E6D] transition hover:border-[#5C7D99] hover:text-[#4A6984]"
-            >
-              <Cpu className="h-3 w-3 text-[#5C7D99]" />
-              <span>{activeAiEngineLabel}</span>
-            </button>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F8] px-3 py-1 text-[11px] font-semibold text-[#4A6984]">
+            <Eye className="h-3.5 w-3.5" />
+            Mockup Fotográfico Realista
+          </span>
           <h3 className="mt-1.5 font-serif text-2xl font-bold text-[#272C35]">
             {selectedProduct?.name}
           </h3>
@@ -119,10 +107,10 @@ export default function ProductMockupStage({
         </div>
       )}
 
-      {/* Seletor rápido com miniaturas fotográficas dos 4 produtos (troca sem gastar crédito!) */}
+      {/* Seletor rápido com os 4 produtos */}
       <div className="mt-4">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#7B8494]">
-          Ver esta mesma estampa aplicada nos outros produtos (sem gastar créditos):
+          Ver esta mesma estampa aplicada nos outros produtos:
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {customizableProducts.map((prod) => {

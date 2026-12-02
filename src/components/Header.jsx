@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Instagram, MessageCircle, ShoppingBag, Heart, KeyRound } from 'lucide-react';
+import { Sparkles, Instagram, MessageCircle, ShoppingBag, Heart } from 'lucide-react';
 import { BRAND_LINKS, INITIAL_AI_CREDITS, formatBRL } from '../data/catalog';
 
 export default function Header({
@@ -8,8 +8,6 @@ export default function Header({
   cartSubtotal,
   onOpenCheckout,
   onScrollToSection,
-  onOpenAiConfig,
-  hasRealAiConnected,
 }) {
   const isOutOfCredits = credits <= 0;
 
@@ -58,66 +56,48 @@ export default function Header({
           </div>
         </a>
 
-        {/* Contador Visual de Créditos de IA + Botão Conectar API OpenAI/Codex/Gemini */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onScrollToSection('personalizador')}
-            title="Clique para ir ao Personalizador Afetivo com IA"
-            className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 ${
+        {/* Contador Visual de Créditos de IA no Topo da Tela */}
+        <button
+          type="button"
+          onClick={() => onScrollToSection('personalizador')}
+          title="Clique para ir ao Personalizador Afetivo com IA"
+          className={`flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 ${
+            isOutOfCredits
+              ? 'border-[#E8AEB9] bg-[#FDF4F5] text-[#9E5262]'
+              : 'border-[#C7D8E6] bg-white text-[#3D566D] shadow-sm hover:border-[#9FBBD2]'
+          }`}
+        >
+          <Sparkles
+            className={`h-4 w-4 ${
+              isOutOfCredits ? 'text-[#D18291]' : 'text-[#5C7D99] animate-pulse'
+            }`}
+          />
+          <span>Créditos de IA:</span>
+          <span className="flex items-center gap-1">
+            {Array.from({ length: INITIAL_AI_CREDITS }).map((_, idx) => {
+              const active = idx < credits;
+              return (
+                <span
+                  key={idx}
+                  className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
+                    active
+                      ? 'bg-[#5C7D99] ring-2 ring-[#E2EBF2]'
+                      : 'bg-[#E5E7EB]'
+                  }`}
+                />
+              );
+            })}
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
               isOutOfCredits
-                ? 'border-[#E8AEB9] bg-[#FDF4F5] text-[#9E5262]'
-                : 'border-[#C7D8E6] bg-white text-[#3D566D] shadow-sm hover:border-[#9FBBD2]'
+                ? 'bg-[#FAE6E9] text-[#9E5262]'
+                : 'bg-[#F1F5F8] text-[#4A6984]'
             }`}
           >
-            <Sparkles
-              className={`h-4 w-4 ${
-                isOutOfCredits ? 'text-[#D18291]' : 'text-[#5C7D99] animate-pulse'
-              }`}
-            />
-            <span>Créditos de IA:</span>
-            <span className="flex items-center gap-1">
-              {Array.from({ length: INITIAL_AI_CREDITS }).map((_, idx) => {
-                const active = idx < credits;
-                return (
-                  <span
-                    key={idx}
-                    className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
-                      active
-                        ? 'bg-[#5C7D99] ring-2 ring-[#E2EBF2]'
-                        : 'bg-[#E5E7EB]'
-                    }`}
-                  />
-                );
-              })}
-            </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                isOutOfCredits
-                  ? 'bg-[#FAE6E9] text-[#9E5262]'
-                  : 'bg-[#F1F5F8] text-[#4A6984]'
-              }`}
-            >
-              {credits}/{INITIAL_AI_CREDITS}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAiConfig}
-            title="Configurar chave OpenAI / Codex ou Gemini"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-              hasRealAiConnected
-                ? 'border-[#A7D7BE] bg-[#F2FBF6] text-[#2B6E4C]'
-                : 'border-[#DCE3EC] bg-white text-[#4A5362] hover:border-[#5C7D99] hover:text-[#4A6984]'
-            }`}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">
-              {hasRealAiConnected ? 'IA Real Conectada' : 'Conectar API IA'}
-            </span>
-          </button>
-        </div>
+            {credits}/{INITIAL_AI_CREDITS}
+          </span>
+        </button>
 
         {/* Links Sociais Ativos + Resumo do Pedido */}
         <div className="flex items-center gap-2 sm:gap-2.5">
