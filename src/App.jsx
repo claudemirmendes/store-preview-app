@@ -15,6 +15,7 @@ import ProductMockupStage from './components/ProductMockupStage';
 import CatalogSection from './components/CatalogSection';
 import ShippingAndOrderSummary from './components/ShippingAndOrderSummary';
 import CheckoutModal from './components/CheckoutModal';
+import AiConfigModal from './components/AiConfigModal';
 import {
   BRAND_LINKS,
   CATALOG_PRODUCTS,
@@ -23,7 +24,12 @@ import {
   PRESET_SCENARIOS,
 } from './data/catalog';
 import { calculateShippingOptions, formatCep, getStateFromCep } from './utils/shipping';
-import { generateAffectivePreview } from './utils/canvasGenerator';
+import {
+  createPetProductArtwork,
+  loadAiConfig,
+  resolveActiveProvider,
+  saveAiConfig,
+} from './services/aiService';
 
 const KNOWN_CEP_ADDRESSES = {
   '01310100': {
@@ -51,6 +57,11 @@ const KNOWN_CEP_ADDRESSES = {
 export default function App() {
   // Estado de Créditos de IA (inicia com 2 créditos locais)
   const [credits, setCredits] = useState(INITIAL_AI_CREDITS);
+
+  // Configuração de API de IA (OpenAI/Codex, Gemini ou Simulador Local)
+  const [aiConfig, setAiConfig] = useState(() => loadAiConfig());
+  const [isAiConfigOpen, setIsAiConfigOpen] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   // Dados da Personalização Afetiva
   const [petName, setPetName] = useState('');
@@ -84,6 +95,15 @@ export default function App() {
 
   // Modal Checkout
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  const activeProvider = useMemo(() => resolveActiveProvider(aiConfig), [aiConfig]);
+
+  const activeAiEngineLabel = useMemo(() => {
+    if (activeProvider === 'openai') return 'IA: OpenAI / Codex Ativa';
+    if (activeProvider === 'gemini') return 'IA: Google Gemini Ativo';
+    if (activeProvider === 'proxy') return 'IA: Proxy Seguro Ativo';
+    return 'IA: Modo Simulador (Configurar API)';
+  }, [activeProvider]);
 
   const selectedProduct = useMemo(
     () => CATALOG_PRODUCTS.find((p) => p.id === selectedProductId) || CATALOG_PRODUCTS[0],
@@ -138,7 +158,7 @@ export default function App() {
 
   const orderTotal = subtotal + (selectedShippingOption ? selectedShippingOption.price : 0);
 
-  // Auto-preenchimento inteligente de endereço ao digitar um CEP válido (local + fallback ViaCEP)
+  // Auto-preenchimento inteligente de endereço ao digitar um CEP válido
   useEffect(() => {
     const digits = String(cep || '').replace(/\D/g, '');
     if (digits.length !== 8) return;
@@ -180,9 +200,7 @@ export default function App() {
           }));
         }
       })
-      .catch(() => {
-        // Silencioso caso offline; o mapeamento postal local já garante o cálculo Onlog
-      })
+      .catch(() => {})
       .finally(() => clearTimeout(timer));
 
     return () => {
@@ -198,7 +216,6 @@ export default function App() {
     }
   };
 
-  // Trocar o produto em foco no Mockup (sincroniza pedido unitário caso o usuário ainda não tenha montado múltiplos itens)
   const handleSelectProductForMockup = (productId) => {
     setSelectedProductId(productId);
     if (!multiItemCustomized) {
@@ -206,7 +223,6 @@ export default function App() {
     }
   };
 
-  // Ajustar quantidades no catálogo
   const handleUpdateQuantity = (productId, nextQty) => {
     setMultiItemCustomized(true);
     setCartQuantities((prev) => {
@@ -241,42 +257,42 @@ export default function App() {
     }
   };
 
-  // Geração ou Modificação de Prévia com consumo de 1 crédito de IA
+  const handleSaveAiConfig = (nextCfg) => {
+    const saved = saveAiConfig(nextCfg);
+    setAiConfig(saved);
+    setAiError('');
+  };
+
+  // Geração ou Modificação de Prévia com consumo de 1 crédito apenas em caso de sucesso
   const handleGenerateOrModify = async () => {
     if (credits <= 0 || isGenerating || !petImageSrc) return;
 
+    setAiError('');
     setIsGenerating(true);
     setGenerationStepText('Acolhendo os traços e o olhar do seu pet...');
 
-    const stepTimer1 = setTimeout(() => {
-      setGenerationStepText('Compondo luz afetiva e atmosfera do cenário...');
-    }, 550);
-
-    const stepTimer2 = setTimeout(() => {
-      setGenerationStepText('Aplicando prévia protegida sobre o tecido escolhido...');
-    }, 1100);
-
     try {
       const nextSeed = previewHistory.length + 1;
-      const [previewDataUrl] = await Promise.all([
-        generateAffectivePreview({
-          petImageSrc,
-          scenarioId: selectedScenarioId,
-          promptText,
-          petName: petName || 'Meu Amor',
-          isMemorial,
-          variationSeed: nextSeed,
-        }),
-        new Promise((res) => setTimeout(res, 1550)),
-      ]);
-
       const scenarioTitle = activeScenarioObj
         ? activeScenarioObj.title
         : 'Cenário Autoral Personalizado';
 
+      const { previewUrl } = await createPetProductArtwork({
+        config: aiConfig,
+        petImageSrc,
+        scenarioId: selectedScenarioId,
+        scenarioTitle,
+        promptText,
+        petName: petName || '',
+        isMemorial,
+        variationSeed: nextSeed,
+        isModification: previewHistory.length > 0,
+        onStatusStep: setGenerationStepText,
+      });
+
       const newEntry = {
         id: `prev-${Date.now()}`,
-        url: previewDataUrl,
+        url: previewUrl,
         scenarioTitle,
         prompt: promptText,
       };
@@ -287,9 +303,9 @@ export default function App() {
         return nextList;
       });
       setCredits((prev) => Math.max(0, prev - 1));
+    } catch (err) {
+      setAiError(err?.message || 'Erro ao comunicar com a API configurada.');
     } finally {
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
       setIsGenerating(false);
       setGenerationStepText('');
     }
@@ -303,13 +319,14 @@ export default function App() {
 
   return (
     <div id="topo" className="min-h-screen bg-[#F9F9FB] text-[#272C35]">
-      {/* 1. CABEÇALHO COM LOGO, CRÉDITOS DE IA NO TOPO E LINKS SOCIAIS ATIVOS */}
       <Header
         credits={credits}
         cartCount={cartCount}
         cartSubtotal={subtotal}
         onOpenCheckout={() => setIsCheckoutOpen(true)}
         onScrollToSection={handleScrollToSection}
+        onOpenAiConfig={() => setIsAiConfigOpen(true)}
+        hasRealAiConnected={activeProvider !== 'local'}
       />
 
       {/* HERO EMOCIONAL & PSICOLOGIA DE VENDAS AFETIVA */}
@@ -335,7 +352,6 @@ export default function App() {
               IA e acabamento artesanal humano.
             </p>
 
-            {/* Indicador da Jornada em Fluxo Único */}
             <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-4">
               {[
                 {
@@ -348,7 +364,7 @@ export default function App() {
                 {
                   icon: Sparkles,
                   step: 'Passo 2',
-                  title: 'Escolha a Peça',
+                  title: 'Mockup Realista',
                   desc: 'Cangas, toalhas e mais',
                   target: 'catalogo',
                 },
@@ -393,11 +409,9 @@ export default function App() {
         </div>
       </section>
 
-      {/* 2. MÓDULO DE IA: O "PERSONALIZADOR AFETIVO" + MOCKUP PREVIEW */}
       <main>
         <section id="personalizador" className="mx-auto max-w-7xl px-4 pt-10 pb-6 sm:px-6 lg:px-8">
           <div className="grid items-start gap-6 lg:grid-cols-12">
-            {/* Formulário Interativo de IA (Upload Drag&Drop, Cenários, Prompt, Créditos) */}
             <div className="lg:col-span-6">
               <AffectivePersonalizer
                 petName={petName}
@@ -417,10 +431,11 @@ export default function App() {
                 isGenerating={isGenerating}
                 onGenerateOrModify={handleGenerateOrModify}
                 onScrollToCheckoutSection={() => handleScrollToSection('frete-resumo')}
+                aiError={aiError}
+                onOpenAiConfig={() => setIsAiConfigOpen(true)}
               />
             </div>
 
-            {/* Palco de Mockup Visual com Baixa Resolução e Marca d'água */}
             <div className="lg:sticky lg:top-24 lg:col-span-6">
               <ProductMockupStage
                 selectedProduct={selectedProduct}
@@ -436,12 +451,13 @@ export default function App() {
                   previewHistory[activeHistoryIndex]?.scenarioTitle ||
                   (activeScenarioObj ? activeScenarioObj.title : 'Cenário Personalizado')
                 }
+                activeAiEngineLabel={activeAiEngineLabel}
+                onOpenAiConfig={() => setIsAiConfigOpen(true)}
               />
             </div>
           </div>
         </section>
 
-        {/* 3. GRADE DO CATÁLOGO DE PRODUTOS */}
         <CatalogSection
           selectedProductId={selectedProductId}
           onSelectProductForMockup={handleSelectProductForMockup}
@@ -451,7 +467,6 @@ export default function App() {
           onScrollToPersonalizer={() => handleScrollToSection('personalizador')}
         />
 
-        {/* 4. SIMULAÇÃO DE FRETE (ONLOG MOCK) & RESUMO PARA CHECKOUT */}
         <ShippingAndOrderSummary
           cep={cep}
           onCepChange={(val) => setCep(formatCep(val))}
@@ -471,7 +486,6 @@ export default function App() {
         />
       </main>
 
-      {/* RODAPÉ AFETIVO COM LINKS SOCIAIS ATIVOS */}
       <footer className="border-t border-[#EAE4E1] bg-white py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <div>
@@ -513,7 +527,6 @@ export default function App() {
         </div>
       </footer>
 
-      {/* 5. MODAL DE CHECKOUT INTEGRADO (MERCADO PAGO & CUPOM WHATSAPP) */}
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
@@ -529,6 +542,13 @@ export default function App() {
         }
         selectedShippingOption={selectedShippingOption}
         orderTotal={orderTotal}
+      />
+
+      <AiConfigModal
+        isOpen={isAiConfigOpen}
+        onClose={() => setIsAiConfigOpen(false)}
+        aiConfig={aiConfig}
+        onSaveConfig={handleSaveAiConfig}
       />
     </div>
   );

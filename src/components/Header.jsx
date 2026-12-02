@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Instagram, MessageCircle, ShoppingBag, Heart } from 'lucide-react';
+import { Sparkles, Instagram, MessageCircle, ShoppingBag, Heart, KeyRound } from 'lucide-react';
 import { BRAND_LINKS, INITIAL_AI_CREDITS, formatBRL } from '../data/catalog';
 
 export default function Header({
@@ -8,12 +8,13 @@ export default function Header({
   cartSubtotal,
   onOpenCheckout,
   onScrollToSection,
+  onOpenAiConfig,
+  hasRealAiConnected,
 }) {
   const isOutOfCredits = credits <= 0;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#ECE8E6] bg-[#F9F9FB]/90 backdrop-blur-md">
-      {/* Faixa afetiva superior */}
       <div className="bg-gradient-to-r from-[#FDEEE5] via-[#FAE6E9] to-[#E8EFF5] px-4 py-1.5 text-center text-xs font-medium text-[#4A4348]">
         <span className="inline-flex items-center gap-1.5">
           <Heart className="h-3.5 w-3.5 fill-[#D18291] text-[#D18291]" />
@@ -22,7 +23,7 @@ export default function Header({
       </div>
 
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Logotipo Placeholder Elegante - Uso Creative Store */}
+        {/* Logotipo Uso Creative Store */}
         <a
           href="#topo"
           className="group flex items-center gap-3 focus:outline-none"
@@ -57,48 +58,66 @@ export default function Header({
           </div>
         </a>
 
-        {/* Contador Visual de Créditos de IA no Topo da Tela */}
-        <button
-          type="button"
-          onClick={() => onScrollToSection('personalizador')}
-          title="Clique para ir ao Personalizador Afetivo com IA"
-          className={`flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 ${
-            isOutOfCredits
-              ? 'border-[#E8AEB9] bg-[#FDF4F5] text-[#9E5262]'
-              : 'border-[#C7D8E6] bg-white text-[#3D566D] shadow-sm hover:border-[#9FBBD2]'
-          }`}
-        >
-          <Sparkles
-            className={`h-4 w-4 ${
-              isOutOfCredits ? 'text-[#D18291]' : 'text-[#5C7D99] animate-pulse'
-            }`}
-          />
-          <span>Créditos de IA:</span>
-          <span className="flex items-center gap-1">
-            {Array.from({ length: INITIAL_AI_CREDITS }).map((_, idx) => {
-              const active = idx < credits;
-              return (
-                <span
-                  key={idx}
-                  className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
-                    active
-                      ? 'bg-[#5C7D99] ring-2 ring-[#E2EBF2]'
-                      : 'bg-[#E5E7EB]'
-                  }`}
-                />
-              );
-            })}
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+        {/* Contador Visual de Créditos de IA + Botão Conectar API OpenAI/Codex/Gemini */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onScrollToSection('personalizador')}
+            title="Clique para ir ao Personalizador Afetivo com IA"
+            className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 ${
               isOutOfCredits
-                ? 'bg-[#FAE6E9] text-[#9E5262]'
-                : 'bg-[#F1F5F8] text-[#4A6984]'
+                ? 'border-[#E8AEB9] bg-[#FDF4F5] text-[#9E5262]'
+                : 'border-[#C7D8E6] bg-white text-[#3D566D] shadow-sm hover:border-[#9FBBD2]'
             }`}
           >
-            {credits}/{INITIAL_AI_CREDITS}
-          </span>
-        </button>
+            <Sparkles
+              className={`h-4 w-4 ${
+                isOutOfCredits ? 'text-[#D18291]' : 'text-[#5C7D99] animate-pulse'
+              }`}
+            />
+            <span>Créditos de IA:</span>
+            <span className="flex items-center gap-1">
+              {Array.from({ length: INITIAL_AI_CREDITS }).map((_, idx) => {
+                const active = idx < credits;
+                return (
+                  <span
+                    key={idx}
+                    className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
+                      active
+                        ? 'bg-[#5C7D99] ring-2 ring-[#E2EBF2]'
+                        : 'bg-[#E5E7EB]'
+                    }`}
+                  />
+                );
+              })}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                isOutOfCredits
+                  ? 'bg-[#FAE6E9] text-[#9E5262]'
+                  : 'bg-[#F1F5F8] text-[#4A6984]'
+              }`}
+            >
+              {credits}/{INITIAL_AI_CREDITS}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAiConfig}
+            title="Configurar chave OpenAI / Codex ou Gemini"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+              hasRealAiConnected
+                ? 'border-[#A7D7BE] bg-[#F2FBF6] text-[#2B6E4C]'
+                : 'border-[#DCE3EC] bg-white text-[#4A5362] hover:border-[#5C7D99] hover:text-[#4A6984]'
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">
+              {hasRealAiConnected ? 'IA Real Conectada' : 'Conectar API IA'}
+            </span>
+          </button>
+        </div>
 
         {/* Links Sociais Ativos + Resumo do Pedido */}
         <div className="flex items-center gap-2 sm:gap-2.5">
@@ -128,7 +147,9 @@ export default function Header({
             className="inline-flex items-center gap-2 rounded-full bg-[#5C7D99] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#4A6984] active:scale-[0.99]"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span>{cartCount} {cartCount === 1 ? 'item' : 'itens'}</span>
+            <span>
+              {cartCount} {cartCount === 1 ? 'item' : 'itens'}
+            </span>
             <span className="hidden border-l border-white/25 pl-2 sm:inline">
               {formatBRL(cartSubtotal)}
             </span>

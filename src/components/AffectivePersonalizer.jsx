@@ -107,6 +107,8 @@ export default function AffectivePersonalizer({
   isGenerating,
   onGenerateOrModify,
   onScrollToCheckoutSection,
+  aiError,
+  onOpenAiConfig,
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -408,6 +410,21 @@ export default function AffectivePersonalizer({
           ))}
         </div>
       </div>
+
+      {/* Feedback amigável caso a chave de API tenha algum erro (sem descontar crédito!) */}
+      {aiError && (
+        <div className="rounded-2xl border border-[#F0C6CE] bg-[#FDF4F5] p-3.5 text-xs text-[#944D5C]">
+          <p className="font-bold">Não foi possível concluir a chamada na API de IA:</p>
+          <p className="mt-0.5 leading-relaxed">{aiError}</p>
+          <button
+            type="button"
+            onClick={onOpenAiConfig}
+            className="mt-2 inline-flex items-center gap-1 font-bold text-[#4A6984] underline"
+          >
+            Revisar chave OpenAI / Gemini ou usar Simulador Local →
+          </button>
+        </div>
+      )}
 
       {/* Ação de Geração / Modificação com Controle de Créditos */}
       {isOutOfCredits ? (
